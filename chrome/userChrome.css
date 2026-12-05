@@ -1,0 +1,86 @@
+/* NocturneFX — Custom Firefox Chrome Theme */
+/* Matches the dark glassmorphic single-screen startpage */
+
+:root {
+  --nfx-bg: #0B0B0E;
+  --nfx-surface: #14151A;
+  --nfx-surface-elevated: #1C1D24;
+  --nfx-border: rgba(218, 228, 255, 0.085);
+  --nfx-text: #F2F2F5;
+  --nfx-text-dim: #8A8A98;
+  --nfx-accent: #669DF6;
+
+  --toolbar-bgcolor: var(--nfx-bg) !important;
+  --toolbar-color: var(--nfx-text) !important;
+  --lwt-accent-color: var(--nfx-bg) !important;
+  --lwt-text-color: var(--nfx-text) !important;
+  --toolbar-field-background-color: var(--nfx-surface) !important;
+  --toolbar-field-color: var(--nfx-text) !important;
+  --toolbar-field-border-color: var(--nfx-border) !important;
+  --toolbar-field-focus-background-color: var(--nfx-surface-elevated) !important;
+  --toolbar-field-focus-border-color: rgba(106, 167, 255, 0.55) !important;
+  --tab-selected-bgcolor: var(--nfx-surface-elevated) !important;
+  --tab-selected-textcolor: var(--nfx-text) !important;
+  --tabpanel-background-color: var(--nfx-bg) !important;
+  --chrome-content-separator-color: var(--nfx-border) !important;
+  --focus-outline-color: var(--nfx-accent) !important;
+}
+
+/* Compact, sleek tab bar */
+#TabsToolbar {
+  background-color: var(--nfx-bg) !important;
+  padding-top: 2px !important;
+}
+
+.tabbrowser-tab {
+  color: var(--nfx-text-dim) !important;
+}
+
+.tab-background {
+  border-radius: 999px !important;
+  margin-block: 4px !important;
+  border: 1px solid transparent !important;
+  transition: background-color 140ms ease, border-color 140ms ease !important;
+}
+
+.tabbrowser-tab:hover .tab-background:not([selected]) {
+  background-color: rgba(255, 255, 255, 0.05) !important;
+}
+
+.tabbrowser-tab[selected] .tab-background {
+  background-color: rgba(255, 255, 255, 0.09) !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+  box-shadow: none !important;
+}
+
+/* Navigation bar & pill URL bar */
+#nav-bar {
+  background-color: var(--nfx-bg) !important;
+  border-top: none !important;
+  padding-block: 2px !important;
+}
+
+#urlbar-background {
+  background-color: var(--nfx-surface) !important;
+  border: 1px solid var(--nfx-border) !important;
+  border-radius: 12px !important;
+  box-shadow: none !important;
+}
+
+#urlbar[focused="true"] #urlbar-background {
+  background-color: var(--nfx-surface-elevated) !important;
+  border-color: rgba(106, 167, 255, 0.55) !important;
+  box-shadow: 0 0 0 2px rgba(106, 167, 255, 0.16) !important;
+}
+
+/* Subtle URL dropdown */
+#urlbar[open] > #urlbar-background {
+  border-radius: 14px !important;
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.6) !important;
+}
+
+/* Clean browser viewport background (prevents white flash) */
+#tabbrowser-tabpanels,
+browser[type="content"] {
+  background-color: var(--nfx-bg) !important;
+}

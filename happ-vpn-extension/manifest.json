@@ -1,0 +1,32 @@
+{
+  "manifest_version": 2,
+  "name": "Happ Browser VPN (NocturneFX)",
+  "version": "1.1.0",
+  "description": "VPN только для Firefox через ваши серверы Cascade-RU-FR, Direct-FR и Happ — не затрагивает остальные программы в системе.",
+  "icons": {
+    "48": "icon.svg",
+    "96": "icon.svg"
+  },
+  "permissions": [
+    "proxy",
+    "storage",
+    "<all_urls>"
+  ],
+  "background": {
+    "scripts": ["background.js"]
+  },
+  "browser_action": {
+    "default_icon": "icon.svg",
+    "default_title": "Happ Browser VPN",
+    "default_popup": "popup.html"
+  },
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "happ-bridge@nocturnefx.local",
+      "strict_min_version": "109.0",
+      "data_collection_permissions": {
+        "required": ["none"]
+      }
+    }
+  }
+}

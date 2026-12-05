@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>Happ Browser VPN</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <div class="title-wrap">
+        <img src="icon.svg" alt="" class="logo">
+        <div>
+          <h1>Happ Browser VPN</h1>
+          <p class="subtitle">Только для Firefox · система напрямую</p>
+        </div>
+      </div>
+      <span id="statusBadge" class="badge off">ВЫКЛ</span>
+    </header>
+
+    <section class="power-section">
+      <button id="powerBtn" class="power-btn" type="button" aria-pressed="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2v10"/>
+          <path d="M18.4 6.6a9 9 0 1 1-12.77.04"/>
+        </svg>
+      </button>
+      <div class="power-meta">
+        <div id="powerLabel" class="power-label">VPN отключён</div>
+        <div id="endpointInfo" class="power-sub">Cascade-RU-FR</div>
+      </div>
+    </section>
+
+    <section class="ip-bar">
+      <div id="ipResult" class="ip-text">Нажмите «Проверить IP» для теста</div>
+      <button id="checkIpBtn" class="pill-btn" type="button">Проверить IP</button>
+    </section>
+
+    <section class="card">
+      <div class="section-title">Ваши серверы</div>
+      <div id="serverList" class="server-list"></div>
+    </section>
+
+    <details class="extra-card">
+      <summary>Исключения и DNS</summary>
+      <div class="extra-body">
+        <label class="checkbox-row">
+          <input id="proxyDnsInput" type="checkbox" checked>
+          <span>Проксировать DNS через VPN</span>
+        </label>
+        <label class="field">
+          <span>Сайты напрямую (через запятую)</span>
+          <input id="bypassInput" type="text" value="localhost, 127.0.0.1, ::1, *.local" spellcheck="false">
+        </label>
+        <button id="saveBtn" class="save-btn" type="button">Сохранить</button>
+      </div>
+    </details>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

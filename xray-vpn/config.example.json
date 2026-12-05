@@ -1,0 +1,103 @@
+{
+  "log": {
+    "loglevel": "warning"
+  },
+  "inbounds": [
+    {
+      "tag": "in-cascade",
+      "listen": "127.0.0.1",
+      "port": 10821,
+      "protocol": "socks",
+      "settings": {
+        "auth": "noauth",
+        "udp": true
+      }
+    },
+    {
+      "tag": "in-direct-fr",
+      "listen": "127.0.0.1",
+      "port": 10822,
+      "protocol": "socks",
+      "settings": {
+        "auth": "noauth",
+        "udp": true
+      }
+    }
+  ],
+  "outbounds": [
+    {
+      "tag": "out-cascade",
+      "protocol": "vless",
+      "settings": {
+        "vnext": [
+          {
+            "address": "YOUR_PRIMARY_SERVER_IP",
+            "port": 443,
+            "users": [
+              {
+                "id": "YOUR_VLESS_UUID_1",
+                "encryption": "none",
+                "flow": "xtls-rprx-vision"
+              }
+            ]
+          }
+        ]
+      },
+      "streamSettings": {
+        "network": "tcp",
+        "security": "reality",
+        "realitySettings": {
+          "publicKey": "YOUR_REALITY_PUBLIC_KEY_1",
+          "fingerprint": "firefox",
+          "serverName": "www.amd.com",
+          "shortId": "YOUR_SHORT_ID_1",
+          "spiderX": "/"
+        }
+      }
+    },
+    {
+      "tag": "out-direct-fr",
+      "protocol": "vless",
+      "settings": {
+        "vnext": [
+          {
+            "address": "YOUR_BACKUP_SERVER_IP",
+            "port": 443,
+            "users": [
+              {
+                "id": "YOUR_VLESS_UUID_2",
+                "encryption": "none",
+                "flow": "xtls-rprx-vision"
+              }
+            ]
+          }
+        ]
+      },
+      "streamSettings": {
+        "network": "tcp",
+        "security": "reality",
+        "realitySettings": {
+          "publicKey": "YOUR_REALITY_PUBLIC_KEY_2",
+          "fingerprint": "firefox",
+          "serverName": "www.amd.com",
+          "shortId": "YOUR_SHORT_ID_2",
+          "spiderX": "/"
+        }
+      }
+    }
+  ],
+  "routing": {
+    "rules": [
+      {
+        "type": "field",
+        "inboundTag": ["in-cascade"],
+        "outboundTag": "out-cascade"
+      },
+      {
+        "type": "field",
+        "inboundTag": ["in-direct-fr"],
+        "outboundTag": "out-direct-fr"
+      }
+    ]
+  }
+}

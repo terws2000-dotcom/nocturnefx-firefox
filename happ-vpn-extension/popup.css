@@ -1,0 +1,342 @@
+:root {
+  --bg: #0B0B0E;
+  --card: #14151A;
+  --pill: #1C1D24;
+  --border: rgba(218, 228, 255, 0.1);
+  --text: #F2F2F5;
+  --text-dim: #9CA3B4;
+  --muted: #6E7485;
+  --cobalt: #3186FF;
+  --cyan: #5CC6FC;
+  --green: #4ADE80;
+  --red: #F87171;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 340px;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.app {
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.logo {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+}
+
+.header h1 {
+  margin: 0;
+  font-size: 0.94rem;
+  font-weight: 600;
+}
+
+.subtitle {
+  margin: 1px 0 0;
+  font-size: 0.7rem;
+  color: var(--muted);
+}
+
+.badge {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+}
+
+.badge.off {
+  background: var(--pill);
+  color: var(--muted);
+}
+
+.badge.on {
+  background: rgba(49, 134, 255, 0.2);
+  border-color: rgba(92, 198, 252, 0.45);
+  color: var(--cyan);
+  box-shadow: 0 0 12px rgba(92, 198, 252, 0.25);
+}
+
+/* Power Toggle */
+.power-section {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--card);
+  border: 1px solid var(--border);
+}
+
+.power-btn {
+  width: 50px;
+  height: 50px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(218, 228, 255, 0.14);
+  background: #1B1D26;
+  color: var(--text-dim);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: all 0.2s ease;
+}
+
+.power-btn svg {
+  width: 22px;
+  height: 22px;
+}
+
+.power-btn:hover {
+  border-color: rgba(102, 157, 246, 0.45);
+  color: var(--text);
+}
+
+.power-btn.active {
+  background: linear-gradient(180deg, var(--cyan), var(--cobalt));
+  border-color: rgba(186, 224, 255, 0.75);
+  color: #08090C;
+  box-shadow: 0 0 22px rgba(92, 198, 252, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+.power-meta {
+  min-width: 0;
+}
+
+.power-label {
+  font-size: 0.94rem;
+  font-weight: 600;
+}
+
+.power-sub {
+  margin-top: 2px;
+  font-size: 0.75rem;
+  color: var(--text-dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* IP Bar */
+.ip-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--card);
+  border: 1px solid var(--border);
+}
+
+.ip-text {
+  font-size: 0.74rem;
+  color: var(--text-dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ip-text.ok { color: var(--green); }
+.ip-text.err { color: var(--red); }
+
+.pill-btn {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(102, 157, 246, 0.32);
+  background: rgba(49, 134, 255, 0.16);
+  color: var(--text);
+  font-size: 0.72rem;
+  font-weight: 500;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.pill-btn:hover {
+  background: rgba(49, 134, 255, 0.28);
+}
+
+/* Server Selector Card */
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--card);
+  border: 1px solid var(--border);
+}
+
+.section-title {
+  font-size: 0.72rem;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.server-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.server-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(218, 228, 255, 0.08);
+  background: rgba(11, 11, 14, 0.65);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.server-item:hover {
+  background: rgba(28, 29, 36, 0.9);
+  border-color: rgba(102, 157, 246, 0.3);
+}
+
+.server-item.active {
+  background: rgba(49, 134, 255, 0.14);
+  border-color: rgba(92, 198, 252, 0.5);
+}
+
+.server-info {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.server-name {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.server-sub {
+  font-size: 0.7rem;
+  color: var(--text-dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.server-tag {
+  font-size: 0.66rem;
+  font-weight: 700;
+  padding: 3px 7px;
+  border-radius: 6px;
+  background: var(--pill);
+  border: 1px solid var(--border);
+  color: var(--text-dim);
+  flex-shrink: 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.server-item.active .server-tag {
+  background: rgba(92, 198, 252, 0.16);
+  border-color: rgba(92, 198, 252, 0.45);
+  color: var(--cyan);
+}
+
+/* Collapsible Extra Settings */
+.extra-card {
+  border-radius: 12px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  padding: 8px 12px;
+}
+
+.extra-card summary {
+  font-size: 0.75rem;
+  color: var(--text-dim);
+  cursor: pointer;
+  user-select: none;
+}
+
+.extra-body {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin-top: 10px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
+.field input {
+  width: 100%;
+  padding: 6px 8px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  font-size: 0.76rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  outline: none;
+}
+
+.field input:focus {
+  border-color: var(--cobalt);
+}
+
+.checkbox-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.73rem;
+  color: var(--text-dim);
+  cursor: pointer;
+}
+
+.save-btn {
+  width: 100%;
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 0;
+  background: linear-gradient(180deg, var(--cyan), var(--cobalt));
+  color: #08090C;
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+}

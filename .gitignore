@@ -1,0 +1,11 @@
+# Private VPN credentials & server configs (NEVER commit)
+xray-vpn/config.json
+
+# Local Firefox profiles & backups
+profile/
+profile-backup-*/
+*.xpi
+
+# OS & editor files
+.DS_Store
+*.swp
