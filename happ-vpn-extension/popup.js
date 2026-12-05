@@ -115,7 +115,7 @@ function render(state, servers, lastError) {
     const delBtn = document.createElement('button');
     delBtn.type = 'button';
     delBtn.className = 'mini-btn del';
-    delBtn.innerHTML = '&times;';
+    delBtn.textContent = '×';
     delBtn.title = 'Удалить сервер';
     delBtn.addEventListener('click', async e => {
       e.stopPropagation();
