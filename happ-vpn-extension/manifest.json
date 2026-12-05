@@ -22,7 +22,7 @@
   },
   "browser_specific_settings": {
     "gecko": {
-      "id": "happ-bridge@nocturnefx.local",
+      "id": "happ-vpn-terws2000@nocturnefx.app",
       "strict_min_version": "140.0",
       "data_collection_permissions": {
         "required": ["none"]
