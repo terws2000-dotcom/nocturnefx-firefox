@@ -6,11 +6,19 @@ const DEFAULT_CONFIG = {
   enabled: false,
   serverId: '',
   proxyDNS: true,
+  // 'all' = proxy everything except `bypass`; 'only' = proxy only `includeDomains`
+  routingMode: 'all',
   bypass: ['localhost', '127.0.0.1', '::1', '*.local'],
+  includeDomains: ['youtube.com', '*.youtube.com', '*.googlevideo.com', 'discord.com', '*.discord.gg'],
   servers: []
 };
 
-let state = { ...DEFAULT_CONFIG, servers: [] };
+let state = {
+  ...DEFAULT_CONFIG,
+  bypass: [...DEFAULT_CONFIG.bypass],
+  includeDomains: [...DEFAULT_CONFIG.includeDomains],
+  servers: []
+};
 let lastProxyError = null;
 
 function getActiveServer() {
@@ -27,7 +35,7 @@ function makeServerId() {
 function parseProxyUri(raw) {
   const trimmed = String(raw || '').trim();
   if (!trimmed) {
-    throw new Error('Введите адрес прокси (например socks5://127.0.0.1:10808)');
+    throw new Error('Введите адрес прокси (например socks5://127.0.0.1:40000)');
   }
   if (trimmed.startsWith('vless://')) {
     throw new Error('Для vless:// запустите локальный Happ или Xray и укажите его SOCKS5 порт (например 127.0.0.1:10808)');
@@ -68,7 +76,7 @@ function parseProxyUri(raw) {
 
   const colonIdx = rest.lastIndexOf(':');
   if (colonIdx <= 0) {
-    throw new Error('Укажите адрес в формате хост:порт (например 127.0.0.1:10808)');
+    throw new Error('Укажите адрес в формате хост:порт (например 127.0.0.1:40000)');
   }
 
   const host = rest.slice(0, colonIdx).replace(/^\[|\]$/g, '').trim();
@@ -92,13 +100,14 @@ function parseProxyUri(raw) {
 function updateBadge() {
   const srv = getActiveServer();
   if (state.enabled && srv) {
-    browser.browserAction.setBadgeText({ text: 'ON' });
-    browser.browserAction.setBadgeBackgroundColor({ color: '#3186FF' });
+    const isSplit = state.routingMode === 'only';
+    browser.browserAction.setBadgeText({ text: isSplit ? 'SPL' : 'ON' });
+    browser.browserAction.setBadgeBackgroundColor({ color: isSplit ? '#0EA5E9' : '#3186FF' });
     if (browser.browserAction.setBadgeTextColor) {
       browser.browserAction.setBadgeTextColor({ color: '#FFFFFF' });
     }
     browser.browserAction.setTitle({
-      title: `VPN ВКЛ · ${srv.name}`
+      title: `VPN ВКЛ (${isSplit ? 'Split' : 'Все сайты'}) · ${srv.name}`
     });
   } else {
     browser.browserAction.setBadgeText({ text: '' });
@@ -106,7 +115,7 @@ function updateBadge() {
   }
 }
 
-function matchesBypass(hostname, patterns) {
+function matchesPatternList(hostname, patterns) {
   if (!hostname || !Array.isArray(patterns)) return false;
   const host = hostname.toLowerCase();
   for (const raw of patterns) {
@@ -116,7 +125,7 @@ function matchesBypass(hostname, patterns) {
       const suffix = p.slice(1);
       const bare = p.slice(2);
       if (host === bare || host.endsWith(suffix)) return true;
-    } else if (host === p) {
+    } else if (host === p || host.endsWith('.' + p)) {
       return true;
     }
   }
@@ -133,12 +142,19 @@ function handleProxyRequest(requestInfo) {
     return { type: 'direct' };
   }
 
+  let hostname = '';
   try {
-    const url = new URL(requestInfo.url);
-    if (matchesBypass(url.hostname, state.bypass)) {
+    hostname = new URL(requestInfo.url).hostname;
+  } catch {
+    return { type: 'direct' };
+  }
+
+  // Always allow direct access to local loopback / bypass hosts in 'all' mode
+  if (state.routingMode === 'only') {
+    if (!matchesPatternList(hostname, state.includeDomains)) {
       return { type: 'direct' };
     }
-  } catch {
+  } else if (matchesPatternList(hostname, state.bypass)) {
     return { type: 'direct' };
   }
 
@@ -166,10 +182,16 @@ function buildResponse() {
 async function loadState() {
   const stored = await browser.storage.local.get(STORAGE_KEY);
   if (stored && stored[STORAGE_KEY]) {
+    const s = stored[STORAGE_KEY];
     state = {
       ...DEFAULT_CONFIG,
-      ...stored[STORAGE_KEY],
-      servers: Array.isArray(stored[STORAGE_KEY].servers) ? stored[STORAGE_KEY].servers : []
+      ...s,
+      routingMode: s.routingMode === 'only' ? 'only' : 'all',
+      bypass: Array.isArray(s.bypass) ? s.bypass : [...DEFAULT_CONFIG.bypass],
+      includeDomains: Array.isArray(s.includeDomains)
+        ? s.includeDomains
+        : [...DEFAULT_CONFIG.includeDomains],
+      servers: Array.isArray(s.servers) ? s.servers : []
     };
   }
   if (!getActiveServer()) {
@@ -183,6 +205,9 @@ async function saveState(patch) {
   state = { ...state, ...patch };
   if (!Array.isArray(state.servers)) {
     state.servers = [];
+  }
+  if (state.routingMode !== 'only') {
+    state.routingMode = 'all';
   }
   if (state.servers.length === 0) {
     state.enabled = false;
@@ -219,6 +244,10 @@ browser.runtime.onMessage.addListener(async msg => {
     return saveState({ serverId: msg.serverId });
   }
 
+  if (msg.cmd === 'setRoutingMode') {
+    return saveState({ routingMode: msg.mode === 'only' ? 'only' : 'all' });
+  }
+
   if (msg.cmd === 'importUri') {
     try {
       const srv = parseProxyUri(msg.uri);
@@ -238,13 +267,13 @@ browser.runtime.onMessage.addListener(async msg => {
       lastProxyError = 'Укажите корректный хост и порт (1–65535)';
       return buildResponse();
     }
-    const badge = type === 'http' ? 'HTTP' : 'SOCKS5';
+    const badge = msg.badge || (type === 'http' ? 'HTTP' : 'SOCKS5');
     const name = String(msg.name || '').trim() || `${badge} (${host}:${port})`;
     const id = msg.id || makeServerId();
     const server = {
       id,
       name,
-      subtitle: `${host}:${port} · ${badge}`,
+      subtitle: msg.subtitle || `${host}:${port} · ${type === 'http' ? 'HTTP' : 'SOCKS5'}`,
       badge,
       type,
       host,
@@ -268,6 +297,21 @@ browser.runtime.onMessage.addListener(async msg => {
       serverId: nextActive,
       enabled: nextEnabled
     });
+  }
+
+  if (msg.cmd === 'addDomain') {
+    const host = String(msg.host || '').trim().toLowerCase();
+    if (!host) return buildResponse();
+    if (state.routingMode === 'only') {
+      const next = state.includeDomains.includes(host)
+        ? state.includeDomains
+        : [...state.includeDomains, host];
+      return saveState({ includeDomains: next });
+    }
+    const next = state.bypass.includes(host)
+      ? state.bypass
+      : [...state.bypass, host];
+    return saveState({ bypass: next });
   }
 
   if (msg.cmd === 'checkIp') {

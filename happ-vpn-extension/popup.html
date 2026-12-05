@@ -31,6 +31,12 @@
       </div>
     </section>
 
+    <section class="mode-bar" role="group" aria-label="Режим маршрутизации">
+      <button id="modeAllBtn" class="mode-btn active" type="button">Все сайты</button>
+      <button id="modeOnlyBtn" class="mode-btn" type="button">Split (список)</button>
+      <button id="addCurrentBtn" class="mode-add-btn" type="button" title="Добавить текущий сайт в список">+ Сайт</button>
+    </section>
+
     <section class="ip-bar">
       <div id="ipResult" class="ip-text">Нажмите «Проверить IP» для теста</div>
       <button id="checkIpBtn" class="pill-btn" type="button">Проверить IP</button>
@@ -47,13 +53,18 @@
         <button class="pill-btn" type="submit">Ок</button>
       </form>
 
+      <div class="preset-row">
+        <button id="presetWarpBtn" class="preset-chip" type="button" title="Локальный SOCKS5 Cloudflare WARP (warp-cli mode proxy)">+ Cloudflare WARP (:40000)</button>
+        <button id="presetHappBtn" class="preset-chip" type="button" title="Локальный SOCKS5 Happ / Xray">+ Happ (:10808)</button>
+      </div>
+
       <div id="editorWrap" class="editor-wrap">
         <div class="editor-inner">
           <div class="editor-box">
             <div class="row-2">
               <label class="field">
                 <span>Название</span>
-                <input id="edName" type="text" placeholder="Мой VPN">
+                <input id="edName" type="text" placeholder="Cloudflare WARP / Мой VPN">
               </label>
               <label class="field" style="max-width: 102px;">
                 <span>Протокол</span>
@@ -70,7 +81,7 @@
               </label>
               <label class="field" style="max-width: 90px;">
                 <span>Порт</span>
-                <input id="edPort" type="number" min="1" max="65535" value="10808">
+                <input id="edPort" type="number" min="1" max="65535" value="40000">
               </label>
             </div>
             <div class="btn-row">
@@ -86,7 +97,7 @@
 
     <section id="extraCard" class="extra-card">
       <button id="extraToggle" class="extra-toggle" type="button">
-        <span>Исключения и DNS</span>
+        <span>Split-список, исключения и DNS</span>
         <span class="extra-chevron">&#9654;</span>
       </button>
       <div class="extra-wrap">
@@ -97,7 +108,11 @@
               <span>Проксировать DNS через VPN</span>
             </label>
             <label class="field">
-              <span>Сайты напрямую (через запятую)</span>
+              <span>Сайты через VPN в режиме Split (через запятую)</span>
+              <input id="includeInput" type="text" value="youtube.com, *.youtube.com, *.googlevideo.com, discord.com" spellcheck="false">
+            </label>
+            <label class="field">
+              <span>Сайты напрямую в режиме «Все сайты»</span>
               <input id="bypassInput" type="text" value="localhost, 127.0.0.1, ::1, *.local" spellcheck="false">
             </label>
             <button id="saveBtn" class="save-btn" type="button">Сохранить</button>

@@ -9,8 +9,15 @@ const ipResult = document.getElementById('ipResult');
 const checkIpBtn = document.getElementById('checkIpBtn');
 const serverListEl = document.getElementById('serverList');
 const proxyDnsInput = document.getElementById('proxyDnsInput');
+const includeInput = document.getElementById('includeInput');
 const bypassInput = document.getElementById('bypassInput');
 const saveBtn = document.getElementById('saveBtn');
+
+const modeAllBtn = document.getElementById('modeAllBtn');
+const modeOnlyBtn = document.getElementById('modeOnlyBtn');
+const addCurrentBtn = document.getElementById('addCurrentBtn');
+const presetWarpBtn = document.getElementById('presetWarpBtn');
+const presetHappBtn = document.getElementById('presetHappBtn');
 
 const extraCard = document.getElementById('extraCard');
 const extraToggle = document.getElementById('extraToggle');
@@ -32,7 +39,7 @@ function openEditor(server) {
   edName.value = server ? server.name : '';
   edType.value = server && server.type === 'http' ? 'http' : 'socks';
   edHost.value = server ? server.host : '127.0.0.1';
-  edPort.value = server ? String(server.port) : '10808';
+  edPort.value = server ? String(server.port) : '40000';
   editorWrap.classList.add('open');
   setTimeout(() => edName.focus(), 60);
 }
@@ -46,24 +53,33 @@ function render(state, servers, lastError) {
   const list = Array.isArray(servers) ? servers : [];
   const activeSrv = list.find(s => s.id === state.serverId) || list[0] || null;
   const active = Boolean(state.enabled && activeSrv);
+  const isSplit = state.routingMode === 'only';
 
   powerBtn.classList.toggle('active', active);
   powerSection.classList.toggle('connected', active);
   powerBtn.setAttribute('aria-pressed', active ? 'true' : 'false');
 
-  statusBadge.textContent = active ? 'ВКЛ' : 'ВЫКЛ';
+  statusBadge.textContent = active ? (isSplit ? 'SPLIT' : 'ВКЛ') : 'ВЫКЛ';
   statusBadge.className = `badge ${active ? 'on' : 'off'}`;
 
-  powerLabel.textContent = active ? 'VPN активен в браузере' : 'VPN отключён';
+  powerLabel.textContent = active
+    ? (isSplit ? 'VPN: только Split-список' : 'VPN активен в браузере')
+    : 'VPN отключён';
   endpointInfo.textContent = activeSrv
     ? `${activeSrv.name} · ${activeSrv.host}:${activeSrv.port}`
-    : 'Добавьте свой сервер ниже';
+    : 'Добавьте Cloudflare WARP или свой сервер';
 
-  serverListEl.innerHTML = '';
+  modeAllBtn.classList.toggle('active', !isSplit);
+  modeOnlyBtn.classList.toggle('active', isSplit);
+  addCurrentBtn.title = isSplit
+    ? 'Добавить открытый сайт в Split-список (через VPN)'
+    : 'Добавить открытый сайт в исключения (напрямую)';
+
+  serverListEl.textContent = '';
   if (list.length === 0) {
     const empty = document.createElement('div');
     empty.className = 'hint';
-    empty.textContent = 'Серверов пока нет — вставьте socks5://host:port выше или нажмите «+ Добавить».';
+    empty.textContent = 'Нажмите «+ Cloudflare WARP (:40000)», «+ Happ (:10808)» или введите свой прокси выше.';
     serverListEl.appendChild(empty);
   }
 
@@ -132,6 +148,9 @@ function render(state, servers, lastError) {
   });
 
   proxyDnsInput.checked = Boolean(state.proxyDNS);
+  if (document.activeElement !== includeInput) {
+    includeInput.value = Array.isArray(state.includeDomains) ? state.includeDomains.join(', ') : '';
+  }
   if (document.activeElement !== bypassInput) {
     bypassInput.value = Array.isArray(state.bypass) ? state.bypass.join(', ') : '';
   }
@@ -148,6 +167,72 @@ async function init() {
     render(res.state, res.servers, res.lastProxyError);
   }
 }
+
+modeAllBtn.addEventListener('click', async () => {
+  const res = await browser.runtime.sendMessage({ cmd: 'setRoutingMode', mode: 'all' });
+  if (res && res.state) render(res.state, res.servers, res.lastProxyError);
+});
+
+modeOnlyBtn.addEventListener('click', async () => {
+  const res = await browser.runtime.sendMessage({ cmd: 'setRoutingMode', mode: 'only' });
+  if (res && res.state) render(res.state, res.servers, res.lastProxyError);
+});
+
+addCurrentBtn.addEventListener('click', async () => {
+  try {
+    const tabs = await browser.tabs.query({ active: true, currentWindow: true });
+    const tabUrl = tabs && tabs[0] && tabs[0].url;
+    if (!tabUrl || (!tabUrl.startsWith('http://') && !tabUrl.startsWith('https://'))) {
+      ipResult.textContent = 'Откройте сайт http/https, чтобы добавить его';
+      ipResult.className = 'ip-text err';
+      return;
+    }
+    const host = new URL(tabUrl).hostname.replace(/^www\./, '');
+    const res = await browser.runtime.sendMessage({ cmd: 'addDomain', host });
+    if (res && res.state) {
+      render(res.state, res.servers, res.lastProxyError);
+      ipResult.textContent = `Добавлен ${host} ✓`;
+      ipResult.className = 'ip-text ok';
+    }
+  } catch {
+    ipResult.textContent = 'Не удалось определить домен вкладки';
+    ipResult.className = 'ip-text err';
+  }
+});
+
+presetWarpBtn.addEventListener('click', async () => {
+  const res = await browser.runtime.sendMessage({
+    cmd: 'upsertServer',
+    name: 'Cloudflare WARP',
+    subtitle: '127.0.0.1:40000 · warp-cli mode proxy',
+    badge: 'WARP',
+    type: 'socks',
+    host: '127.0.0.1',
+    port: 40000
+  });
+  if (res && res.state) {
+    render(res.state, res.servers, res.lastProxyError);
+    ipResult.textContent = 'Cloudflare WARP добавлен ✓';
+    ipResult.className = 'ip-text ok';
+  }
+});
+
+presetHappBtn.addEventListener('click', async () => {
+  const res = await browser.runtime.sendMessage({
+    cmd: 'upsertServer',
+    name: 'Happ / Xray',
+    subtitle: '127.0.0.1:10808 · локальный SOCKS5',
+    badge: 'HAPP',
+    type: 'socks',
+    host: '127.0.0.1',
+    port: 10808
+  });
+  if (res && res.state) {
+    render(res.state, res.servers, res.lastProxyError);
+    ipResult.textContent = 'Happ (:10808) добавлен ✓';
+    ipResult.className = 'ip-text ok';
+  }
+});
 
 extraToggle.addEventListener('click', () => {
   extraCard.classList.toggle('open');
@@ -211,6 +296,10 @@ powerBtn.addEventListener('click', async () => {
 });
 
 saveBtn.addEventListener('click', async () => {
+  const includeDomains = includeInput.value
+    .split(',')
+    .map(s => s.trim())
+    .filter(Boolean);
   const bypass = bypassInput.value
     .split(',')
     .map(s => s.trim())
@@ -220,6 +309,7 @@ saveBtn.addEventListener('click', async () => {
     cmd: 'saveState',
     patch: {
       proxyDNS: proxyDnsInput.checked,
+      includeDomains,
       bypass
     }
   });

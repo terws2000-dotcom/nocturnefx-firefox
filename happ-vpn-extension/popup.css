@@ -214,6 +214,83 @@ html, body {
 }
 
 /* IP Bar */
+.mode-bar {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px;
+  border-radius: 10px;
+  background: var(--card);
+  border: 1px solid var(--border);
+}
+
+.mode-btn {
+  flex: 1;
+  padding: 5px 8px;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-dim);
+  font-size: 0.72rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+.mode-btn:hover {
+  color: var(--text);
+}
+
+.mode-btn.active {
+  background: rgba(49, 134, 255, 0.2);
+  border-color: rgba(92, 198, 252, 0.42);
+  color: var(--cyan);
+}
+
+.mode-add-btn {
+  padding: 5px 8px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: var(--pill);
+  color: var(--text-dim);
+  font-size: 0.7rem;
+  font-weight: 500;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: color 140ms ease, border-color 140ms ease;
+}
+
+.mode-add-btn:hover {
+  color: var(--text);
+  border-color: rgba(102, 157, 246, 0.45);
+}
+
+.preset-row {
+  display: flex;
+  gap: 6px;
+}
+
+.preset-chip {
+  flex: 1;
+  padding: 4px 7px;
+  border-radius: 8px;
+  border: 1px dashed rgba(218, 228, 255, 0.16);
+  background: rgba(11, 11, 14, 0.45);
+  color: var(--text-dim);
+  font-size: 0.68rem;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: border-color 140ms ease, color 140ms ease, background-color 140ms ease;
+}
+
+.preset-chip:hover {
+  border-color: rgba(92, 198, 252, 0.5);
+  color: var(--cyan);
+  background: rgba(49, 134, 255, 0.1);
+}
+
 .ip-bar {
   display: flex;
   align-items: center;
