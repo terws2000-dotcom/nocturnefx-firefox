@@ -1,8 +1,8 @@
 {
   "manifest_version": 2,
   "name": "Happ Browser VPN (NocturneFX)",
-  "version": "1.1.0",
-  "description": "VPN только для Firefox через ваши серверы Cascade-RU-FR, Direct-FR и Happ — не затрагивает остальные программы в системе.",
+  "version": "1.2.0",
+  "description": "VPN только для браузера (SOCKS5 / HTTP) с настраиваемым списком серверов — не затрагивает остальные программы в системе.",
   "icons": {
     "48": "icon.svg",
     "96": "icon.svg"

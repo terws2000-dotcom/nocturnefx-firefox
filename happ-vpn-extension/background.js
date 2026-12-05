@@ -1,52 +1,97 @@
 'use strict';
 
-const SERVERS = [
-  {
-    id: 'cascade-ru-fr',
-    name: 'Cascade-RU-FR',
-    subtitle: 'Москва ➔ Париж · умная маршрутизация',
-    badge: 'RU➔FR',
-    type: 'socks',
-    host: '127.0.0.1',
-    port: 10821
-  },
-  {
-    id: 'direct-fr',
-    name: 'Direct-FR',
-    subtitle: 'Париж напрямую (резервный)',
-    badge: 'FR',
-    type: 'socks',
-    host: '127.0.0.1',
-    port: 10822
-  },
-  {
-    id: 'happ-active',
-    name: 'Happ (активный)',
-    subtitle: 'Текущий сервер в приложении Happ',
-    badge: 'HAPP',
-    type: 'socks',
-    host: '127.0.0.1',
-    port: 10808
-  }
-];
+const STORAGE_KEY = 'happVpnConfigV3';
 
 const DEFAULT_CONFIG = {
   enabled: false,
-  serverId: 'cascade-ru-fr',
+  serverId: '',
   proxyDNS: true,
-  bypass: ['localhost', '127.0.0.1', '::1', '*.local']
+  bypass: ['localhost', '127.0.0.1', '::1', '*.local'],
+  servers: []
 };
 
-let state = { ...DEFAULT_CONFIG };
+let state = { ...DEFAULT_CONFIG, servers: [] };
 let lastProxyError = null;
 
 function getActiveServer() {
-  return SERVERS.find(s => s.id === state.serverId) || SERVERS[0];
+  if (!Array.isArray(state.servers) || state.servers.length === 0) {
+    return null;
+  }
+  return state.servers.find(s => s.id === state.serverId) || state.servers[0];
+}
+
+function makeServerId() {
+  return 'srv-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
+}
+
+function parseProxyUri(raw) {
+  const trimmed = String(raw || '').trim();
+  if (!trimmed) {
+    throw new Error('Введите адрес прокси (например socks5://127.0.0.1:10808)');
+  }
+  if (trimmed.startsWith('vless://')) {
+    throw new Error('Для vless:// запустите локальный Happ или Xray и укажите его SOCKS5 порт (например 127.0.0.1:10808)');
+  }
+
+  let type = 'socks';
+  let rest = trimmed;
+  if (rest.startsWith('socks5://')) {
+    type = 'socks';
+    rest = rest.slice('socks5://'.length);
+  } else if (rest.startsWith('socks://')) {
+    type = 'socks';
+    rest = rest.slice('socks://'.length);
+  } else if (rest.startsWith('http://')) {
+    type = 'http';
+    rest = rest.slice('http://'.length);
+  } else if (rest.startsWith('https://')) {
+    type = 'http';
+    rest = rest.slice('https://'.length);
+  }
+
+  let remark = '';
+  const hashIdx = rest.indexOf('#');
+  if (hashIdx >= 0) {
+    try {
+      remark = decodeURIComponent(rest.slice(hashIdx + 1)).trim();
+    } catch {
+      remark = rest.slice(hashIdx + 1).trim();
+    }
+    rest = rest.slice(0, hashIdx);
+  }
+
+  rest = rest.replace(/\/+$/, '');
+  const atIdx = rest.lastIndexOf('@');
+  if (atIdx >= 0) {
+    rest = rest.slice(atIdx + 1);
+  }
+
+  const colonIdx = rest.lastIndexOf(':');
+  if (colonIdx <= 0) {
+    throw new Error('Укажите адрес в формате хост:порт (например 127.0.0.1:10808)');
+  }
+
+  const host = rest.slice(0, colonIdx).replace(/^\[|\]$/g, '').trim();
+  const port = parseInt(rest.slice(colonIdx + 1).trim(), 10);
+  if (!host || !Number.isFinite(port) || port < 1 || port > 65535) {
+    throw new Error('Некорректный хост или порт (1–65535)');
+  }
+
+  const badge = type === 'http' ? 'HTTP' : 'SOCKS5';
+  return {
+    id: makeServerId(),
+    name: remark || `${badge} (${host}:${port})`,
+    subtitle: `${host}:${port} · ${badge}`,
+    badge,
+    type,
+    host,
+    port
+  };
 }
 
 function updateBadge() {
   const srv = getActiveServer();
-  if (state.enabled) {
+  if (state.enabled && srv) {
     browser.browserAction.setBadgeText({ text: 'ON' });
     browser.browserAction.setBadgeBackgroundColor({ color: '#3186FF' });
     if (browser.browserAction.setBadgeTextColor) {
@@ -83,6 +128,11 @@ function handleProxyRequest(requestInfo) {
     return { type: 'direct' };
   }
 
+  const srv = getActiveServer();
+  if (!srv) {
+    return { type: 'direct' };
+  }
+
   try {
     const url = new URL(requestInfo.url);
     if (matchesBypass(url.hostname, state.bypass)) {
@@ -92,42 +142,65 @@ function handleProxyRequest(requestInfo) {
     return { type: 'direct' };
   }
 
-  const srv = getActiveServer();
-  return {
-    type: srv.type,
+  const res = {
+    type: srv.type === 'http' ? 'http' : 'socks',
     host: srv.host,
-    port: srv.port,
-    proxyDNS: Boolean(state.proxyDNS)
+    port: Number(srv.port)
   };
+  if (res.type === 'socks') {
+    res.proxyDNS = Boolean(state.proxyDNS);
+  }
+  return res;
 }
 
 browser.proxy.onRequest.addListener(handleProxyRequest, { urls: ['<all_urls>'] });
 
 browser.proxy.onError.addListener(err => {
-  lastProxyError = err && err.message ? err.message : 'Ошибка подключения к локальному туннелю';
+  lastProxyError = err && err.message ? err.message : 'Ошибка подключения к прокси-серверу';
 });
 
+function buildResponse() {
+  return { state, servers: state.servers, lastProxyError };
+}
+
 async function loadState() {
-  const stored = await browser.storage.local.get('happVpnConfigV2');
-  if (stored && stored.happVpnConfigV2) {
-    state = { ...DEFAULT_CONFIG, ...stored.happVpnConfigV2 };
+  const stored = await browser.storage.local.get(STORAGE_KEY);
+  if (stored && stored[STORAGE_KEY]) {
+    state = {
+      ...DEFAULT_CONFIG,
+      ...stored[STORAGE_KEY],
+      servers: Array.isArray(stored[STORAGE_KEY].servers) ? stored[STORAGE_KEY].servers : []
+    };
+  }
+  if (!getActiveServer()) {
+    state.enabled = false;
+    state.serverId = '';
   }
   updateBadge();
 }
 
 async function saveState(patch) {
   state = { ...state, ...patch };
+  if (!Array.isArray(state.servers)) {
+    state.servers = [];
+  }
+  if (state.servers.length === 0) {
+    state.enabled = false;
+    state.serverId = '';
+  } else if (!state.servers.some(s => s.id === state.serverId)) {
+    state.serverId = state.servers[0].id;
+  }
   lastProxyError = null;
-  await browser.storage.local.set({ happVpnConfigV2: state });
+  await browser.storage.local.set({ [STORAGE_KEY]: state });
   updateBadge();
-  return { state, servers: SERVERS, lastProxyError };
+  return buildResponse();
 }
 
 browser.runtime.onMessage.addListener(async msg => {
   if (!msg || !msg.cmd) return;
 
   if (msg.cmd === 'getState') {
-    return { state, servers: SERVERS, lastProxyError };
+    return buildResponse();
   }
 
   if (msg.cmd === 'saveState') {
@@ -135,11 +208,66 @@ browser.runtime.onMessage.addListener(async msg => {
   }
 
   if (msg.cmd === 'toggle') {
+    if (!state.enabled && !getActiveServer()) {
+      lastProxyError = 'Сначала добавьте хотя бы один сервер ниже';
+      return buildResponse();
+    }
     return saveState({ enabled: !state.enabled });
   }
 
   if (msg.cmd === 'selectServer') {
     return saveState({ serverId: msg.serverId });
+  }
+
+  if (msg.cmd === 'importUri') {
+    try {
+      const srv = parseProxyUri(msg.uri);
+      const nextServers = [...state.servers, srv];
+      return saveState({ servers: nextServers, serverId: srv.id });
+    } catch (e) {
+      lastProxyError = e && e.message ? e.message : 'Некорректный адрес прокси';
+      return buildResponse();
+    }
+  }
+
+  if (msg.cmd === 'upsertServer') {
+    const type = msg.type === 'http' ? 'http' : 'socks';
+    const host = String(msg.host || '').trim();
+    const port = parseInt(msg.port, 10);
+    if (!host || !Number.isFinite(port) || port < 1 || port > 65535) {
+      lastProxyError = 'Укажите корректный хост и порт (1–65535)';
+      return buildResponse();
+    }
+    const badge = type === 'http' ? 'HTTP' : 'SOCKS5';
+    const name = String(msg.name || '').trim() || `${badge} (${host}:${port})`;
+    const id = msg.id || makeServerId();
+    const server = {
+      id,
+      name,
+      subtitle: `${host}:${port} · ${badge}`,
+      badge,
+      type,
+      host,
+      port
+    };
+    const exists = state.servers.some(s => s.id === id);
+    const nextServers = exists
+      ? state.servers.map(s => (s.id === id ? server : s))
+      : [...state.servers, server];
+    return saveState({ servers: nextServers, serverId: id });
+  }
+
+  if (msg.cmd === 'deleteServer') {
+    const nextServers = state.servers.filter(s => s.id !== msg.serverId);
+    const nextActive = nextServers.some(s => s.id === state.serverId)
+      ? state.serverId
+      : (nextServers[0] ? nextServers[0].id : '');
+    const nextEnabled = nextServers.length > 0 ? state.enabled : false;
+    return saveState({
+      servers: nextServers,
+      serverId: nextActive,
+      enabled: nextEnabled
+    });
   }
 
   if (msg.cmd === 'checkIp') {

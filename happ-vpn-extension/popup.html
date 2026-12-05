@@ -10,15 +10,15 @@
     <header class="header">
       <div class="title-wrap">
         <img src="icon.svg" alt="" class="logo">
-        <div>
+        <div class="title-text">
           <h1>Happ Browser VPN</h1>
-          <p class="subtitle">Только для Firefox · система напрямую</p>
+          <p class="subtitle">Только для браузера · система напрямую</p>
         </div>
       </div>
       <span id="statusBadge" class="badge off">ВЫКЛ</span>
     </header>
 
-    <section class="power-section">
+    <section id="powerSection" class="power-section">
       <button id="powerBtn" class="power-btn" type="button" aria-pressed="false">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M12 2v10"/>
@@ -27,7 +27,7 @@
       </button>
       <div class="power-meta">
         <div id="powerLabel" class="power-label">VPN отключён</div>
-        <div id="endpointInfo" class="power-sub">Cascade-RU-FR</div>
+        <div id="endpointInfo" class="power-sub">Добавьте свой сервер ниже</div>
       </div>
     </section>
 
@@ -37,24 +37,74 @@
     </section>
 
     <section class="card">
-      <div class="section-title">Ваши серверы</div>
+      <div class="section-head">
+        <div class="section-title">Ваши серверы</div>
+        <button id="toggleAddBtn" class="pill-btn" type="button">+ Добавить</button>
+      </div>
+
+      <form id="quickImportForm" class="quick-import" autocomplete="off">
+        <input id="quickUriInput" type="text" spellcheck="false" placeholder="socks5://host:port или http://host:port…">
+        <button class="pill-btn" type="submit">Ок</button>
+      </form>
+
+      <div id="editorWrap" class="editor-wrap">
+        <div class="editor-inner">
+          <div class="editor-box">
+            <div class="row-2">
+              <label class="field">
+                <span>Название</span>
+                <input id="edName" type="text" placeholder="Мой VPN">
+              </label>
+              <label class="field" style="max-width: 102px;">
+                <span>Протокол</span>
+                <select id="edType">
+                  <option value="socks">SOCKS5</option>
+                  <option value="http">HTTP</option>
+                </select>
+              </label>
+            </div>
+            <div class="row-2">
+              <label class="field">
+                <span>Хост / IP</span>
+                <input id="edHost" type="text" value="127.0.0.1" spellcheck="false">
+              </label>
+              <label class="field" style="max-width: 90px;">
+                <span>Порт</span>
+                <input id="edPort" type="number" min="1" max="65535" value="10808">
+              </label>
+            </div>
+            <div class="btn-row">
+              <button id="edCancelBtn" class="ghost-btn" type="button">Отмена</button>
+              <button id="edSaveBtn" class="save-btn" type="button">Сохранить сервер</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <div id="serverList" class="server-list"></div>
     </section>
 
-    <details class="extra-card">
-      <summary>Исключения и DNS</summary>
-      <div class="extra-body">
-        <label class="checkbox-row">
-          <input id="proxyDnsInput" type="checkbox" checked>
-          <span>Проксировать DNS через VPN</span>
-        </label>
-        <label class="field">
-          <span>Сайты напрямую (через запятую)</span>
-          <input id="bypassInput" type="text" value="localhost, 127.0.0.1, ::1, *.local" spellcheck="false">
-        </label>
-        <button id="saveBtn" class="save-btn" type="button">Сохранить</button>
+    <section id="extraCard" class="extra-card">
+      <button id="extraToggle" class="extra-toggle" type="button">
+        <span>Исключения и DNS</span>
+        <span class="extra-chevron">&#9654;</span>
+      </button>
+      <div class="extra-wrap">
+        <div class="extra-inner">
+          <div class="extra-body">
+            <label class="checkbox-row">
+              <input id="proxyDnsInput" type="checkbox" checked>
+              <span>Проксировать DNS через VPN</span>
+            </label>
+            <label class="field">
+              <span>Сайты напрямую (через запятую)</span>
+              <input id="bypassInput" type="text" value="localhost, 127.0.0.1, ::1, *.local" spellcheck="false">
+            </label>
+            <button id="saveBtn" class="save-btn" type="button">Сохранить</button>
+          </div>
+        </div>
       </div>
-    </details>
+    </section>
   </div>
 
   <script src="popup.js"></script>

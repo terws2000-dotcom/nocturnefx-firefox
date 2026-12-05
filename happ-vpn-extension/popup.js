@@ -1,5 +1,6 @@
 'use strict';
 
+const powerSection = document.getElementById('powerSection');
 const powerBtn = document.getElementById('powerBtn');
 const powerLabel = document.getElementById('powerLabel');
 const endpointInfo = document.getElementById('endpointInfo');
@@ -11,31 +12,65 @@ const proxyDnsInput = document.getElementById('proxyDnsInput');
 const bypassInput = document.getElementById('bypassInput');
 const saveBtn = document.getElementById('saveBtn');
 
+const extraCard = document.getElementById('extraCard');
+const extraToggle = document.getElementById('extraToggle');
+const quickImportForm = document.getElementById('quickImportForm');
+const quickUriInput = document.getElementById('quickUriInput');
+const toggleAddBtn = document.getElementById('toggleAddBtn');
+const editorWrap = document.getElementById('editorWrap');
+const edName = document.getElementById('edName');
+const edType = document.getElementById('edType');
+const edHost = document.getElementById('edHost');
+const edPort = document.getElementById('edPort');
+const edCancelBtn = document.getElementById('edCancelBtn');
+const edSaveBtn = document.getElementById('edSaveBtn');
+
+let editingServerId = null;
+
+function openEditor(server) {
+  editingServerId = server ? server.id : null;
+  edName.value = server ? server.name : '';
+  edType.value = server && server.type === 'http' ? 'http' : 'socks';
+  edHost.value = server ? server.host : '127.0.0.1';
+  edPort.value = server ? String(server.port) : '10808';
+  editorWrap.classList.add('open');
+  setTimeout(() => edName.focus(), 60);
+}
+
+function closeEditor() {
+  editingServerId = null;
+  editorWrap.classList.remove('open');
+}
+
 function render(state, servers, lastError) {
-  const activeSrv = servers.find(s => s.id === state.serverId) || servers[0];
+  const list = Array.isArray(servers) ? servers : [];
+  const activeSrv = list.find(s => s.id === state.serverId) || list[0] || null;
+  const active = Boolean(state.enabled && activeSrv);
 
-  powerBtn.classList.toggle('active', Boolean(state.enabled));
-  powerBtn.setAttribute('aria-pressed', state.enabled ? 'true' : 'false');
+  powerBtn.classList.toggle('active', active);
+  powerSection.classList.toggle('connected', active);
+  powerBtn.setAttribute('aria-pressed', active ? 'true' : 'false');
 
-  statusBadge.textContent = state.enabled ? 'ВКЛ' : 'ВЫКЛ';
-  statusBadge.className = `badge ${state.enabled ? 'on' : 'off'}`;
+  statusBadge.textContent = active ? 'ВКЛ' : 'ВЫКЛ';
+  statusBadge.className = `badge ${active ? 'on' : 'off'}`;
 
-  powerLabel.textContent = state.enabled ? 'VPN активен в Firefox' : 'VPN отключён';
-  endpointInfo.textContent = `${activeSrv.name} · ${activeSrv.subtitle}`;
+  powerLabel.textContent = active ? 'VPN активен в браузере' : 'VPN отключён';
+  endpointInfo.textContent = activeSrv
+    ? `${activeSrv.name} · ${activeSrv.host}:${activeSrv.port}`
+    : 'Добавьте свой сервер ниже';
 
   serverListEl.innerHTML = '';
-  servers.forEach(srv => {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = `server-item${srv.id === activeSrv.id ? ' active' : ''}`;
-    btn.innerHTML = `
-      <div class="server-info">
-        <span class="server-name">${srv.name}</span>
-        <span class="server-sub">${srv.subtitle}</span>
-      </div>
-      <span class="server-tag">${srv.badge}</span>
-    `;
-    btn.addEventListener('click', async () => {
+  if (list.length === 0) {
+    const empty = document.createElement('div');
+    empty.className = 'hint';
+    empty.textContent = 'Серверов пока нет — вставьте socks5://host:port выше или нажмите «+ Добавить».';
+    serverListEl.appendChild(empty);
+  }
+
+  list.forEach(srv => {
+    const row = document.createElement('div');
+    row.className = `server-item${activeSrv && srv.id === activeSrv.id ? ' active' : ''}`;
+    row.addEventListener('click', async () => {
       const res = await browser.runtime.sendMessage({ cmd: 'selectServer', serverId: srv.id });
       if (res && res.state) {
         render(res.state, res.servers, res.lastProxyError);
@@ -43,33 +78,135 @@ function render(state, servers, lastError) {
         ipResult.className = 'ip-text';
       }
     });
-    serverListEl.appendChild(btn);
+
+    const info = document.createElement('div');
+    info.className = 'server-info';
+
+    const nameEl = document.createElement('span');
+    nameEl.className = 'server-name';
+    nameEl.textContent = srv.name;
+
+    const subEl = document.createElement('span');
+    subEl.className = 'server-sub';
+    subEl.textContent = srv.subtitle || `${srv.host}:${srv.port}`;
+
+    info.appendChild(nameEl);
+    info.appendChild(subEl);
+
+    const actions = document.createElement('div');
+    actions.className = 'server-actions';
+
+    const tag = document.createElement('span');
+    tag.className = 'server-tag';
+    tag.textContent = srv.badge || (srv.type === 'http' ? 'HTTP' : 'SOCKS5');
+    actions.appendChild(tag);
+
+    const editBtn = document.createElement('button');
+    editBtn.type = 'button';
+    editBtn.className = 'mini-btn';
+    editBtn.textContent = '✎';
+    editBtn.title = 'Редактировать сервер';
+    editBtn.addEventListener('click', e => {
+      e.stopPropagation();
+      openEditor(srv);
+    });
+    actions.appendChild(editBtn);
+
+    const delBtn = document.createElement('button');
+    delBtn.type = 'button';
+    delBtn.className = 'mini-btn del';
+    delBtn.innerHTML = '&times;';
+    delBtn.title = 'Удалить сервер';
+    delBtn.addEventListener('click', async e => {
+      e.stopPropagation();
+      const res = await browser.runtime.sendMessage({ cmd: 'deleteServer', serverId: srv.id });
+      if (res && res.state) {
+        render(res.state, res.servers, res.lastProxyError);
+      }
+    });
+    actions.appendChild(delBtn);
+
+    row.appendChild(info);
+    row.appendChild(actions);
+    serverListEl.appendChild(row);
   });
 
   proxyDnsInput.checked = Boolean(state.proxyDNS);
-  bypassInput.value = Array.isArray(state.bypass) ? state.bypass.join(', ') : '';
+  if (document.activeElement !== bypassInput) {
+    bypassInput.value = Array.isArray(state.bypass) ? state.bypass.join(', ') : '';
+  }
 
-  if (lastError && state.enabled) {
-    ipResult.textContent = `Ошибка: ${lastError}`;
+  if (lastError) {
+    ipResult.textContent = lastError;
     ipResult.className = 'ip-text err';
   }
 }
 
 async function init() {
   const res = await browser.runtime.sendMessage({ cmd: 'getState' });
-  if (res && res.state && res.servers) {
+  if (res && res.state) {
     render(res.state, res.servers, res.lastProxyError);
   }
 }
 
+extraToggle.addEventListener('click', () => {
+  extraCard.classList.toggle('open');
+});
+
+toggleAddBtn.addEventListener('click', () => {
+  if (editorWrap.classList.contains('open') && editingServerId === null) {
+    closeEditor();
+  } else {
+    openEditor(null);
+  }
+});
+
+edCancelBtn.addEventListener('click', closeEditor);
+
+edSaveBtn.addEventListener('click', async () => {
+  const res = await browser.runtime.sendMessage({
+    cmd: 'upsertServer',
+    id: editingServerId,
+    name: edName.value.trim(),
+    type: edType.value,
+    host: edHost.value.trim(),
+    port: parseInt(edPort.value, 10)
+  });
+  if (res && res.state) {
+    render(res.state, res.servers, res.lastProxyError);
+    if (!res.lastProxyError) {
+      closeEditor();
+      ipResult.textContent = 'Сервер сохранён ✓';
+      ipResult.className = 'ip-text ok';
+    }
+  }
+});
+
+quickImportForm.addEventListener('submit', async e => {
+  e.preventDefault();
+  const uri = quickUriInput.value.trim();
+  if (!uri) return;
+  const res = await browser.runtime.sendMessage({ cmd: 'importUri', uri });
+  if (res && res.state) {
+    render(res.state, res.servers, res.lastProxyError);
+    if (!res.lastProxyError) {
+      quickUriInput.value = '';
+      ipResult.textContent = 'Сервер добавлен ✓';
+      ipResult.className = 'ip-text ok';
+    }
+  }
+});
+
 powerBtn.addEventListener('click', async () => {
   const res = await browser.runtime.sendMessage({ cmd: 'toggle' });
-  if (res && res.state && res.servers) {
+  if (res && res.state) {
     render(res.state, res.servers, res.lastProxyError);
-    ipResult.textContent = res.state.enabled
-      ? 'VPN включён · нажмите «Проверить IP»'
-      : 'Прямое соединение восстановлено';
-    ipResult.className = 'ip-text';
+    if (!res.lastProxyError) {
+      ipResult.textContent = res.state.enabled
+        ? 'VPN включён · нажмите «Проверить IP»'
+        : 'Прямое соединение восстановлено';
+      ipResult.className = 'ip-text';
+    }
   }
 });
 
@@ -87,7 +224,7 @@ saveBtn.addEventListener('click', async () => {
     }
   });
 
-  if (res && res.state && res.servers) {
+  if (res && res.state) {
     render(res.state, res.servers, res.lastProxyError);
     saveBtn.textContent = 'Сохранено ✓';
     setTimeout(() => {
@@ -101,7 +238,7 @@ checkIpBtn.addEventListener('click', async () => {
   ipResult.className = 'ip-text';
   const res = await browser.runtime.sendMessage({ cmd: 'checkIp' });
   if (res && res.ok) {
-    ipResult.textContent = `Ваш IP в Firefox: ${res.ip}`;
+    ipResult.textContent = `Ваш IP в браузере: ${res.ip}`;
     ipResult.className = 'ip-text ok';
   } else {
     ipResult.textContent = (res && res.error) || 'Сервер не отвечает';

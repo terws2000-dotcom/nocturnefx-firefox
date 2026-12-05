@@ -8,8 +8,13 @@
     city: 'nocturnefx_city',
     notes: 'nocturnefx_notes',
     activity: 'nocturnefx_activity',
-    totalSearches: 'nocturnefx_total_searches'
+    totalSearches: 'nocturnefx_total_searches',
+    ecoMode: 'nocturnefx_eco'
   };
+
+  let ecoMode = localStorage.getItem(STORAGE_KEYS.ecoMode) === '1';
+  let rippleController = null;
+  let clockIntervalId = null;
 
   const DEFAULT_CITY = 'Новосибирск';
 
@@ -811,6 +816,10 @@
     }
 
     function draw(now) {
+      if (ecoMode || document.hidden) {
+        rafId = null;
+        return;
+      }
       t += 0.016;
       if (Math.floor(t * 2.2) !== glyphTick) {
         glyphTick = Math.floor(t * 2.2);
@@ -874,16 +883,29 @@
       rafId = requestAnimationFrame(draw);
     }
 
-    document.addEventListener('visibilitychange', () => {
-      if (document.hidden && rafId) {
+    function startRipple() {
+      if (!ecoMode && !document.hidden && !rafId) {
+        rafId = requestAnimationFrame(draw);
+      }
+    }
+
+    function stopRipple() {
+      if (rafId) {
         cancelAnimationFrame(rafId);
         rafId = null;
-      } else if (!document.hidden && !rafId) {
-        rafId = requestAnimationFrame(draw);
+      }
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        stopRipple();
+      } else {
+        startRipple();
       }
     });
 
-    rafId = requestAnimationFrame(draw);
+    startRipple();
+    return { start: startRipple, stop: stopRipple };
   }
 
   // ===== 3. Pomodoro Focus Timer =====
@@ -1002,10 +1024,50 @@
     link.addEventListener('click', () => recordActivity());
   });
 
+  function restartClockTimer() {
+    if (clockIntervalId) {
+      clearInterval(clockIntervalId);
+      clockIntervalId = null;
+    }
+    updateClock();
+    // In Eco Mode update every 15s instead of every 1s to avoid waking CPU cores on laptops.
+    clockIntervalId = setInterval(() => {
+      if (!document.hidden) updateClock();
+    }, ecoMode ? 15000 : 1000);
+  }
+
+  function applyEcoMode(enabled) {
+    ecoMode = Boolean(enabled);
+    localStorage.setItem(STORAGE_KEYS.ecoMode, ecoMode ? '1' : '0');
+    document.documentElement.classList.toggle('eco-mode', ecoMode);
+
+    const ecoBtn = document.getElementById('ecoToggleBtn');
+    const ecoLabel = document.getElementById('ecoLabel');
+    if (ecoBtn) {
+      ecoBtn.classList.toggle('active', ecoMode);
+      ecoBtn.setAttribute('aria-pressed', ecoMode ? 'true' : 'false');
+    }
+    if (ecoLabel) {
+      ecoLabel.textContent = ecoMode ? 'Eco ON' : 'Eco';
+    }
+
+    if (rippleController) {
+      if (ecoMode) {
+        rippleController.stop();
+      } else {
+        rippleController.start();
+      }
+    }
+    restartClockTimer();
+  }
+
+  const ecoToggleBtn = document.getElementById('ecoToggleBtn');
+  if (ecoToggleBtn) {
+    ecoToggleBtn.addEventListener('click', () => applyEcoMode(!ecoMode));
+  }
+
   // Boot
   updateGreeting();
-  updateClock();
-  setInterval(updateClock, 1000);
   renderEngineTabs();
   renderScopes();
   renderHeatmap();
@@ -1013,5 +1075,6 @@
   initPomodoro();
   initQuickNotes();
   loadMarkets();
-  initObsidianPrismRipple();
+  rippleController = initObsidianPrismRipple();
+  applyEcoMode(ecoMode);
 })();

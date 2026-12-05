@@ -162,7 +162,7 @@ html, body {
   z-index: 1;
   width: 100%;
   height: 100dvh;
-  max-width: 1060px;
+  max-width: 1140px;
   margin: 0 auto;
   padding: clamp(14px, 2.5vh, 28px) clamp(16px, 2.8vw, 34px);
   display: flex;
@@ -243,6 +243,82 @@ html, body {
   box-shadow: 0 0 9px rgba(92, 198, 252, 0.85);
 }
 
+.eco-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px;
+  border-radius: var(--radius-pill);
+  background: var(--pill-bg);
+  border: 1px solid var(--card-border);
+  backdrop-filter: blur(12px);
+  color: var(--text-muted);
+  font-size: 0.76rem;
+  font-weight: 500;
+  font-family: inherit;
+  cursor: pointer;
+  transition: border-color 150ms ease, background-color 150ms ease, color 150ms ease, transform 140ms ease;
+}
+
+.eco-bolt {
+  width: 13px;
+  height: 13px;
+  flex-shrink: 0;
+}
+
+.eco-pill:hover {
+  border-color: var(--card-border-hover);
+  color: var(--text-primary);
+}
+
+.eco-pill:active {
+  transform: scale(0.95);
+}
+
+.eco-pill.active {
+  background: rgba(52, 211, 153, 0.14);
+  border-color: rgba(52, 211, 153, 0.45);
+  color: #34D399;
+}
+
+/* ===== Eco Mode (Ultra-Low Power for Linux Laptops — eliminates 40W idle drain) ===== */
+html.eco-mode .prism-aura-layer {
+  animation: none !important;
+  filter: none !important;
+  opacity: 0.42 !important;
+  background:
+    radial-gradient(ellipse 46% 38% at 24% 22%, rgba(59, 130, 246, 0.14), transparent 68%),
+    radial-gradient(ellipse 42% 36% at 76% 28%, rgba(56, 189, 248, 0.1), transparent 68%) !important;
+}
+
+html.eco-mode .prism-ripple-canvas {
+  display: none !important;
+}
+
+html.eco-mode .search-bar[data-prism-box="1"]::before {
+  animation: none !important;
+  background: linear-gradient(135deg, rgba(102, 157, 246, 0.48), rgba(56, 189, 248, 0.28), rgba(102, 157, 246, 0.48)) !important;
+}
+
+html.eco-mode .status-pill,
+html.eco-mode .glass-panel,
+html.eco-mode .widget-card,
+html.eco-mode .search-bar {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+html.eco-mode .w-sun-rays,
+html.eco-mode .w-sun-core,
+html.eco-mode .w-cloud-main,
+html.eco-mode .w-cloud-back,
+html.eco-mode .w-drop,
+html.eco-mode .w-flake,
+html.eco-mode .w-fog-line,
+html.eco-mode .w-bolt {
+  animation: none !important;
+}
+
 .icon-btn {
   width: 32px;
   height: 32px;
@@ -305,7 +381,7 @@ html, body {
 .engine-tabs {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 3px;
   overflow-x: auto;
   scrollbar-width: none;
   padding-bottom: 1px;
@@ -319,13 +395,13 @@ html, body {
 .engine-tab {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 6px 12px;
+  gap: 5px;
+  padding: 5px 9px;
   border-radius: var(--radius-pill);
   border: 1px solid transparent;
   background: transparent;
   color: var(--text-muted);
-  font-size: clamp(0.76rem, 1.35vh, 0.86rem);
+  font-size: clamp(0.73rem, 1.3vh, 0.81rem);
   font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
