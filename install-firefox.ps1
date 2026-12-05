@@ -1,17 +1,25 @@
 ﻿<#
 .SYNOPSIS
-  Installs NocturneFX Obsidian Prism theme & Low-RAM / Low-Power tuning into Firefox on Windows.
+  All-in-one NocturneFX installer for Firefox on Windows.
+  Installs user.js, Obsidian Prism theme, Ctrl+T New Tab AutoConfig, and signed VPN extension (if present).
 .EXAMPLE
   .\install-firefox.ps1          # Desktop PC (full animations, low-RAM/low-power tuning)
   .\install-firefox.ps1 -Eco     # Laptop battery mode (extra power-saving limits)
 #>
 param(
     [switch]$Eco,
+    [switch]$NoElevate,
     [string]$ProfilePath = ""
 )
 
 $ErrorActionPreference = "Stop"
 $RepoRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
+
+function Test-IsAdmin {
+    $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
+    $principal = New-Object Security.Principal.WindowsPrincipal($identity)
+    return $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+}
 
 function Find-FirefoxProfile {
     $profilesRoot = Join-Path $env:APPDATA "Mozilla\Firefox\Profiles"
@@ -26,6 +34,20 @@ function Find-FirefoxProfile {
 
 if (-not $ProfilePath) {
     $ProfilePath = Find-FirefoxProfile
+}
+
+# Re-launch elevated once so Program Files AutoConfig (Ctrl+T) & policies.json install seamlessly
+if (-not (Test-IsAdmin) -and -not $NoElevate) {
+    $argList = @("-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "`"$PSCommandPath`"")
+    if ($Eco) { $argList += "-Eco" }
+    if ($ProfilePath) { $argList += @("-ProfilePath", "`"$ProfilePath`"") }
+    $argList += "-NoElevate"
+    try {
+        Start-Process powershell -Verb RunAs -ArgumentList $argList -Wait
+        exit 0
+    } catch {
+        Write-Host "[!] UAC отменён — устанавливаю только настройки профиля (без Ctrl+T AutoConfig)." -ForegroundColor Yellow
+    }
 }
 
 if (-not $ProfilePath -or -not (Test-Path $ProfilePath)) {
@@ -73,7 +95,7 @@ foreach ($css in @("userChrome.css", "userContent.css")) {
 }
 Write-Host "[+] Тема Obsidian Prism установлена в $chromeDir" -ForegroundColor Green
 
-# 3. Try installing AutoConfig for Ctrl+T New Tab override (requires Admin if Firefox is in Program Files)
+# 3. Install AutoConfig for Ctrl+T New Tab override (+ signed VPN extension via policies.json if present)
 $ffDir = "$env:ProgramFiles\Mozilla Firefox"
 if (Test-Path (Join-Path $ffDir "firefox.exe")) {
     try {
@@ -98,12 +120,42 @@ try {
 }
 "@
         [System.IO.File]::WriteAllText((Join-Path $ffDir "firefox.cfg"), $cfg, (New-Object System.Text.UTF8Encoding($false)))
-        Write-Host "[+] AutoConfig установлен — каждая новая вкладка (Ctrl+T) будет открывать NocturneFX!" -ForegroundColor Green
+        Write-Host "[+] AutoConfig установлен — каждая новая вкладка (Ctrl+T) теперь открывает NocturneFX + Eco!" -ForegroundColor Green
+
+        # If a Mozilla-signed XPI is placed in the repo root, auto-install it permanently via policies.json
+        $signedVpn = Join-Path $RepoRoot "happ-vpn-extension-signed.xpi"
+        if (Test-Path $signedVpn) {
+            $distDir = Join-Path $ffDir "distribution"
+            $extDest = Join-Path $distDir "extensions"
+            New-Item -ItemType Directory -Force -Path $extDest | Out-Null
+            $copiedXpi = Join-Path $extDest "happ-bridge@nocturnefx.local.xpi"
+            Copy-Item $signedVpn $copiedXpi -Force
+            $xpiUri = "file:///" + ($copiedXpi -replace '\\', '/')
+            $pol = @{
+                policies = @{
+                    ExtensionSettings = @{
+                        "happ-bridge@nocturnefx.local" = @{
+                            installation_mode = "normal_installed"
+                            install_url = $xpiUri
+                        }
+                    }
+                }
+            } | ConvertTo-Json -Depth 5
+            [System.IO.File]::WriteAllText((Join-Path $distDir "policies.json"), $pol, (New-Object System.Text.UTF8Encoding($false)))
+            Write-Host "[+] Подписанный Happ Browser VPN установлен навсегда через policies.json!" -ForegroundColor Green
+        }
     } catch {
-        Write-Host "[i] AutoConfig для Ctrl+T требует прав администратора — запустите PowerShell от админа, если хотите подменить Ctrl+T." -ForegroundColor Yellow
+        Write-Host "[!] Нет прав записи в $ffDir — AutoConfig пропущен." -ForegroundColor Yellow
     }
 }
 
 Write-Host ""
-Write-Host "=== Готово! Перезапустите Firefox ===" -ForegroundColor Cyan
-Write-Host "Для Happ Browser VPN: about:debugging -> This Firefox -> Load Temporary Add-on -> $RepoRoot\happ-vpn-extension\manifest.json"
+Write-Host "=== Готово! Полностью закройте и снова откройте Firefox ===" -ForegroundColor Cyan
+if (-not (Test-Path (Join-Path $RepoRoot "happ-vpn-extension-signed.xpi"))) {
+    Write-Host "[i] Чтобы Happ Browser VPN встал в обычный Firefox навсегда:" -ForegroundColor Yellow
+    Write-Host "    1. Подпишите $RepoRoot\happ-vpn-extension.zip на https://addons.mozilla.org/developers/addon/submit/distribution (On your own)"
+    Write-Host "    2. Сохраните скачанный .xpi как $RepoRoot\happ-vpn-extension-signed.xpi и запустите Install-Windows.cmd снова."
+}
+if (-not $NoElevate) {
+    Read-Host "Нажмите Enter чтобы закрыть окно"
+}
